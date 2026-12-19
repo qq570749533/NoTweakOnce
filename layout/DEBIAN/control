@@ -1,0 +1,7 @@
+Package: com.notweakonce
+Name: 长按无插件启动
+Version: 1.0.1
+Architecture: iphoneos-arm64e
+Description: 长按应用图标，本次启动不加载任何插件。
+Section: Tweaks
+Depends: firmware (>= 16.0), mobilesubstrate
