@@ -13,6 +13,9 @@
 - (NSString *)applicationBundleIdentifierForShortcuts;
 @end
 
+@interface FBProcessManager : NSObject
+@end
+
 @interface FBProcessExecutionContext : NSObject
 @property (nonatomic, copy) NSDictionary *environment;
 @property (nonatomic, copy) id identity;
@@ -190,12 +193,22 @@ static IMP origCreate = NULL;
 
 @implementation NTHooks
 
-static void nt_swizzle(Class cls, SEL sel, IMP replacement, IMP *origOut) {
-    if (!cls || !sel) return;
-    Method m = class_getInstanceMethod(cls, sel);
-    if (!m) return;
+static void nt_swapInstance(Class cls, SEL original, SEL replacement, IMP *origOut) {
+    if (!cls) return;
+    Method m = class_getInstanceMethod(cls, original);
+    Method r = class_getInstanceMethod(cls, replacement);
+    if (!m || !r) return;
     if (origOut) *origOut = method_getImplementation(m);
-    method_setImplementation(m, replacement);
+    method_exchangeImplementations(m, r);
+}
+
+static void nt_swapClass(Class cls, SEL original, SEL replacement, IMP *origOut) {
+    if (!cls) return;
+    Method m = class_getClassMethod(cls, original);
+    Method r = class_getClassMethod(cls, replacement);
+    if (!m || !r) return;
+    if (origOut) *origOut = method_getImplementation(m);
+    method_exchangeImplementations(m, r);
 }
 
 + (void)load {
@@ -203,23 +216,19 @@ static void nt_swizzle(Class cls, SEL sel, IMP replacement, IMP *origOut) {
     dispatch_once(&once, ^{
         Class iconView = objc_getClass("SBIconView");
         if (iconView) {
-            nt_swizzle(iconView, @selector(applicationShortcutItems),
-                       (IMP)nt_applicationShortcutItems, &origShortcutItems);
-            Class meta = object_getClass(iconView);
-            SEL sel = @selector(activateShortcut:withBundleIdentifier:forIconView:);
-            Method mc = class_getClassMethod(iconView, sel);
-            if (meta && mc) {
-                origActivate = method_getImplementation(mc);
-                method_setImplementation(mc, (IMP)nt_activateShortcut);
-            }
+            nt_swapInstance(iconView, @selector(applicationShortcutItems),
+                            @selector(nt_applicationShortcutItems), &origShortcutItems);
+            nt_swapClass(iconView, @selector(activateShortcut:withBundleIdentifier:forIconView:),
+                         @selector(nt_activateShortcut:withBundleIdentifier:forIconView:), &origActivate);
         }
 
         Class procMgr = objc_getClass("FBProcessManager");
         if (procMgr) {
-            nt_swizzle(procMgr, @selector(_bootstrapProcessWithExecutionContext:synchronously:error:),
-                       (IMP)nt_bootstrapProcessWithExecutionContext, &origBootstrap);
-            nt_swizzle(procMgr, @selector(_createProcessWithExecutionContext:),
-                       (IMP)nt_createProcessWithExecutionContext, &origCreate);
+            nt_swapInstance(procMgr, @selector(_bootstrapProcessWithExecutionContext:synchronously:error:),
+                            @selector(nt_bootstrapProcessWithExecutionContext:synchronously:error:),
+                            &origBootstrap);
+            nt_swapInstance(procMgr, @selector(_createProcessWithExecutionContext:),
+                            @selector(nt_createProcessWithExecutionContext:), &origCreate);
         }
     });
 }
