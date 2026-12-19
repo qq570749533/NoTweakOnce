@@ -7,11 +7,11 @@ include $(THEOS)/makefiles/common.mk
 LIBRARY_NAME = NoTweakOnce
 
 NoTweakOnce_FILES = Sources/NoTweakOnce.m
-NoTweakOnce_FRAMEWORKS = Foundation UIKit
+NoTweakOnce_FRAMEWORKS = Foundation
 NoTweakOnce_PRIVATE_FRAMEWORKS = BackBoardServices
 NoTweakOnce_LIBRARIES = root
 NoTweakOnce_INSTALL_PATH = /Library/MobileSubstrate/DynamicLibraries
-NoTweakOnce_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wno-incompatible-pointer-types -Wno-unused-variable -Wno-unused-function
+NoTweakOnce_CFLAGS = -fobjc-arc -Os -Wno-deprecated-declarations -Wno-incompatible-pointer-types
 NoTweakOnce_LDFLAGS = -undefined dynamic_lookup
 
 include $(THEOS_MAKE_PATH)/library.mk
