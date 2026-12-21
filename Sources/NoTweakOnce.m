@@ -140,6 +140,7 @@ static IMP origCreate = NULL;
     }
 
     SBSApplicationShortcutItem *item = [[SBSApplicationShortcutItem alloc] init];
+    if (!item) return items;
     item.type = kNTShortcutType;
     item.localizedTitle = @"无插件启动";
     item.bundleIdentifierToLaunch = bid;
